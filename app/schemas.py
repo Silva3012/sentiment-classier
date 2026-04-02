@@ -1,8 +1,8 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class SentimentRequest(BaseModel):
-    text: str
+    text: str = Field(min_length=1)
 
 
 class SentimentResponse(BaseModel):

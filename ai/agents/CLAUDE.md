@@ -115,3 +115,4 @@ Reject if:
 ## Learned Rules
 
 <!-- New rules appended here -->
+1. [PROCESS] Validation output files must follow the exact naming convention: `02-claude-validation-output.json` (pure JSON, no markdown fences) and `03-notes.md` (human-readable notes) — matches the established pattern across all ST folders.

@@ -101,3 +101,4 @@ This file contains a growing ruleset that improves over time.
 10. [CODE] When ST defines a 422 test for empty string, the schema must enforce a non-empty constraint (e.g. min_length=1) — bare `str` type in Pydantic does not reject empty strings.
 11. [PROCESS] Always store validation outputs in JSON for agents and Markdown notes for human understanding — ensures both automation and clarity.
 12. [PROCESS] Always re-read AGENTS.md, CLAUDE.md, and the active plan file at the start of every task invocation — even if they were read earlier in the session. A modified file mid-session will not be caught otherwise.
+13. [PROCESS] Validation output files must follow the exact naming convention: `02-claude-validation-output.json` (pure JSON, no markdown fences) and `03-notes.md` (human-readable notes) — matches the established pattern across all ST folders.
