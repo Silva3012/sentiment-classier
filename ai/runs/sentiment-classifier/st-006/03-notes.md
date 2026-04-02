@@ -34,4 +34,4 @@
 
 ## Carry-forward Notes
 
-- None. ST-006 is the final mandatory subtask. ST-007 (Containerisation) is optional and may be initiated at the user's discretion.
+- None. ST-006 is the final mandatory subtask. ST-007 (Demo UI) and ST-008 (Containerisation) are optional and may be initiated at the user's discretion.

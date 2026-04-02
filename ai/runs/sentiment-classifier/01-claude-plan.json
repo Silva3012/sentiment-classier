@@ -204,6 +204,34 @@
         },
         {
             "id": "ST-007",
+            "title": "Demo UI (Optional)",
+            "assignee": "Gemini (Worker - UI/Docs)",
+            "goal": "Build a minimal, self-contained browser UI that lets a user type text and see the sentiment classification result",
+            "scope": [
+                "Create demo/index.html — single file, no build toolchain, no framework",
+                "Text input and Analyse button",
+                "Call POST http://127.0.0.1:8000/predict via fetch with { \"text\": \"<input>\" }",
+                "Display returned label and confidence",
+                "Handle empty input and API unreachable error states"
+            ],
+            "acceptance_criteria": [
+                "demo/index.html exists and opens in a browser without a build step",
+                "Text input and Analyse button are present",
+                "On submit, calls POST /predict and displays label and confidence",
+                "Shows user-facing error message on empty input or failed request",
+                "No new Python files or API changes introduced",
+                "No npm or build toolchain required"
+            ],
+            "out_of_scope": [
+                "Node.js server",
+                "React, Vue, or any SPA framework",
+                "Auth",
+                "Routing",
+                "State management library"
+            ]
+        },
+        {
+            "id": "ST-008",
             "title": "Containerisation (Optional)",
             "assignee": "Codex (Worker - Backend)",
             "goal": "Package the validated service in a minimal Docker container",
@@ -263,7 +291,8 @@
         "ST-004",
         "ST-005",
         "ST-006",
-        "ST-007"
+        "ST-007",
+        "ST-008"
     ],
-    "execution_rule": "One subtask at a time. Manager validates each output against its acceptance criteria before the next subtask begins. ST-007 is optional and may be skipped if containerisation is not required for v1 delivery."
+    "execution_rule": "One subtask at a time. Manager validates each output against its acceptance criteria before the next subtask begins. ST-007 and ST-008 are optional and may be skipped or reordered at the user's discretion."
 }
