@@ -1,0 +1,11 @@
+{
+    "step": "ST-002",
+    "status": "approved_with_notes",
+    "carry_forward_notes": [
+        {
+            "id": "CF-001",
+            "note": "Bare text: str will not reject empty strings with 422. Add a non-empty constraint before or during ST-004 so ST-005 Test 5 can pass."
+        }
+    ],
+    "summary": "Schemas are approved and aligned with the plan. ST-003 is authorised to begin."
+}

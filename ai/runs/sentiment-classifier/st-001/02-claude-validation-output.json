@@ -1,0 +1,141 @@
+[
+    {
+        "step": "ST-001-VALIDATION",
+        "status": "approved_with_notes",
+        "criteria_check": [
+            {
+                "criterion": "app/__init__.py exists",
+                "result": "PASS",
+                "evidence": "File present, empty — acceptable"
+            },
+            {
+                "criterion": "app/utils.py does not exist",
+                "result": "PASS",
+                "evidence": "Not found in app/ directory"
+            },
+            {
+                "criterion": "app/main.py contains only the FastAPI app instance — no active routes",
+                "result": "PASS",
+                "evidence": "Contains: fastapi import, app = FastAPI(), comment placeholder only. No routes defined."
+            },
+            {
+                "criterion": "app/model.py exists (may be empty)",
+                "result": "PASS",
+                "evidence": "File present, empty"
+            },
+            {
+                "criterion": "app/schemas.py exists (may be empty)",
+                "result": "PASS",
+                "evidence": "File present, empty"
+            },
+            {
+                "criterion": "requirements.txt present with fastapi, uvicorn, transformers, torch, pydantic pinned",
+                "result": "PASS",
+                "evidence": "Exactly five pinned entries: fastapi==0.135.3, pydantic==2.12.5, torch==2.11.0, transformers==5.4.0, uvicorn==0.42.0. Clean — previous transitive-dep noise removed."
+            },
+            {
+                "criterion": "README.md contains project description and uvicorn run command",
+                "result": "PASS",
+                "evidence": "Contains one-line project description, pip install command, uvicorn run command, and HuggingFace download note"
+            },
+            {
+                "criterion": "No files in app/ beyond: __init__.py, main.py, model.py, schemas.py",
+                "result": "FAIL",
+                "evidence": "app/__pycache__/ is present with __init__.cpython-313.pyc and main.cpython-313.pyc. Codex reported removing it — it was not removed. app/.DS_Store also present."
+            }
+        ],
+        "issues": [
+            {
+                "id": "I-001",
+                "severity": "minor",
+                "blocking": false,
+                "criterion_violated": "No files in app/ beyond defined four files",
+                "description": "app/__pycache__/ persists despite Codex reporting removal. Contains two .pyc artifacts from a prior interpreter run.",
+                "required_action": "Delete app/__pycache__/ and add __pycache__/ and *.pyc to .gitignore to prevent recurrence on any future local run."
+            },
+            {
+                "id": "I-002",
+                "severity": "minor",
+                "blocking": false,
+                "criterion_violated": "No files in app/ beyond defined four files",
+                "description": "app/.DS_Store present — macOS system artifact, not a source file, not deletable by Codex permanently.",
+                "required_action": "Add .DS_Store to .gitignore (root and recursive). Applies to root-level .DS_Store as well."
+            },
+            {
+                "id": "I-003",
+                "severity": "low",
+                "blocking": false,
+                "criterion_violated": "None directly — repo hygiene risk",
+                "description": ".gitignore is effectively empty. __pycache__, .DS_Store, and .venv/ are unexcluded, causing git status noise across all future subtasks.",
+                "required_action": "Populate .gitignore with at minimum: __pycache__/, *.pyc, .DS_Store, .venv/ before ST-002 is authorised."
+            },
+            {
+                "id": "I-004",
+                "severity": "low",
+                "blocking": false,
+                "criterion_violated": "None directly — verification gap",
+                "description": "Codex could not complete a runtime import check because fastapi is not installed in its execution environment. main.py structure is correct but runtime correctness is unverified at this stage.",
+                "required_action": "Carry forward. ST-004 validation must confirm uvicorn app.main:app starts without error in the correct environment."
+            }
+        ],
+        "blocking": false,
+        "authorised_to_proceed": "conditional",
+        "condition": "Codex must resolve I-001, I-002, and I-003 (delete app/__pycache__/, add .gitignore entries) before ST-002 is authorised. No implementation changes required.",
+        "summary": "Seven of eight ST-001 acceptance criteria pass. The single failure is app/__pycache__/ remaining on disk — Codex reported removing it but it is still present. No architectural violations. No scope creep. No implementation logic introduced. The core scaffold is structurally sound and aligned with the plan. ST-001 is approved with notes: resolve the three housekeeping items above, then ST-002 may begin."
+    },
+    {
+        "step": "ST-001-VALIDATION-FINAL",
+        "status": "approved",
+        "criteria_check": [
+            {
+                "criterion": "app/__init__.py exists",
+                "result": "PASS",
+                "evidence": "Present in app/ directory"
+            },
+            {
+                "criterion": "app/utils.py does not exist",
+                "result": "PASS",
+                "evidence": "Not found in app/"
+            },
+            {
+                "criterion": "app/main.py contains only the FastAPI app instance — no active routes",
+                "result": "PASS",
+                "evidence": "Contains: fastapi import, app = FastAPI(), comment placeholder. No routes."
+            },
+            {
+                "criterion": "app/model.py exists (may be empty)",
+                "result": "PASS",
+                "evidence": "Present in app/"
+            },
+            {
+                "criterion": "app/schemas.py exists (may be empty)",
+                "result": "PASS",
+                "evidence": "Present in app/"
+            },
+            {
+                "criterion": "requirements.txt present with fastapi, uvicorn, transformers, torch, pydantic pinned",
+                "result": "PASS",
+                "evidence": "Five pinned entries: fastapi==0.135.3, pydantic==2.12.5, torch==2.11.0, transformers==5.4.0, uvicorn==0.42.0"
+            },
+            {
+                "criterion": "README.md contains project description and uvicorn run command",
+                "result": "PASS",
+                "evidence": "Contains project description, pip install, uvicorn run command, and HuggingFace download note"
+            },
+            {
+                "criterion": "No files in app/ beyond: __init__.py, main.py, model.py, schemas.py",
+                "result": "PASS",
+                "evidence": "Glob confirms exactly four files in app/. __pycache__/, .DS_Store removed. .gitignore now excludes __pycache__/, *.pyc, .DS_Store, .venv/"
+            }
+        ],
+        "issues": [],
+        "carry_forward_risks": [
+            {
+                "id": "R-CF-001",
+                "description": "Runtime import of app/main.py unverified — fastapi not installed in Codex execution environment.",
+                "action": "ST-004 validation must confirm uvicorn app.main:app starts without error in the correct environment."
+            }
+        ],
+        "summary": "All eight ST-001 acceptance criteria now pass. Scaffold is clean: four files in app/, .gitignore correctly excludes generated artifacts, requirements.txt contains only five pinned core dependencies, README.md covers setup and run. No scope creep. No architectural violations. ST-001 is fully approved. ST-002 — Schema Definitions is authorised to begin."
+    }
+]

@@ -1,0 +1,269 @@
+{
+    "project": "sentiment-classifier-v1",
+    "architecture_summary": {
+        "stack": [
+            "Python 3.11+",
+            "FastAPI",
+            "Pydantic v2",
+            "HuggingFace Transformers",
+            "PyTorch"
+        ],
+        "structure": {
+            "app/main.py": "FastAPI app instance, route definitions only — no model or schema logic",
+            "app/model.py": "Model loading and predict() — no HTTP or API concerns",
+            "app/schemas.py": "Pydantic request and response schemas — source of truth for API contract",
+            "requirements.txt": "Pinned dependencies",
+            "README.md": "Project description, run instructions, API contract documentation"
+        },
+        "sentiment_contract": {
+            "description": "All API responses normalise labels to lowercase strings regardless of model-native output",
+            "labels": [
+                "positive",
+                "neutral",
+                "negative"
+            ],
+            "response_shape": {
+                "label": "string — one of: positive | neutral | negative",
+                "confidence": "float — 0.0 to 1.0, score of the winning label"
+            },
+            "neutral_handling": {
+                "note": "distilbert-base-uncased-finetuned-sst-2-english outputs only POSITIVE/NEGATIVE natively",
+                "v1_strategy": "Apply confidence threshold in predict(): if max confidence < 0.65, return label=neutral with confidence=1.0 minus max_confidence. Threshold is a module-level constant — not hardcoded inline.",
+                "rationale": "Keeps model.py self-contained. API contract is stable. No overengineering required."
+            }
+        },
+        "principles": [
+            "Model loaded once at module level — never inside request handlers",
+            "Labels always normalised to lowercase before returning from predict()",
+            "All routes in app/main.py — no route splitting",
+            "No database, no auth, no utils layer",
+            "Dockerfile is optional — not part of core v1 path"
+        ]
+    },
+    "subtasks": [
+        {
+            "id": "ST-001",
+            "title": "Scaffold Validation and Alignment",
+            "assignee": "Codex (Worker - Backend)",
+            "goal": "Validate and align the existing manually initialised scaffold to match defined architecture exactly",
+            "scope": [
+                "Create app/__init__.py (empty)",
+                "Delete app/utils.py — not in architecture",
+                "Strip app/main.py to only the FastAPI app instance — remove GET / route, add comment placeholder for ST-004 routes",
+                "Confirm app/model.py and app/schemas.py exist (empty stubs are acceptable)",
+                "Write minimal README.md: one-line description, pip install command, uvicorn run command, note about HuggingFace model download on first run"
+            ],
+            "acceptance_criteria": [
+                "app/__init__.py exists",
+                "app/utils.py does not exist",
+                "app/main.py contains only the FastAPI app instance — no active routes",
+                "app/model.py exists (may be empty)",
+                "app/schemas.py exists (may be empty)",
+                "requirements.txt present with fastapi, uvicorn, transformers, torch, pydantic pinned",
+                "README.md contains project description and uvicorn run command",
+                "No files in app/ beyond: __init__.py, main.py, model.py, schemas.py"
+            ],
+            "out_of_scope": [
+                "Implementation logic",
+                "Dockerfile",
+                "Tests",
+                "CI/CD"
+            ]
+        },
+        {
+            "id": "ST-002",
+            "title": "Schema Definitions",
+            "assignee": "Codex (Worker - Backend)",
+            "goal": "Define Pydantic schemas that establish the stable, normalised API contract",
+            "scope": [
+                "Implement SentimentRequest in app/schemas.py: { text: str }",
+                "Implement SentimentResponse in app/schemas.py: { label: str, confidence: float }",
+                "Add inline docstring on SentimentResponse stating: label is one of 'positive', 'neutral', 'negative'; confidence is 0.0–1.0"
+            ],
+            "acceptance_criteria": [
+                "SentimentRequest has exactly one field: text (str, required)",
+                "SentimentResponse has exactly two fields: label (str) and confidence (float)",
+                "No extra or optional fields on either schema",
+                "Schemas are importable without error",
+                "No model logic, no API logic, no imports beyond pydantic in schemas.py"
+            ],
+            "out_of_scope": [
+                "Validators beyond Pydantic defaults",
+                "Enums for label (str is sufficient for v1)",
+                "Any logic outside schemas.py"
+            ]
+        },
+        {
+            "id": "ST-003",
+            "title": "Model Service",
+            "assignee": "Codex (Worker - Backend)",
+            "goal": "Implement sentiment prediction logic with normalised three-label output",
+            "scope": [
+                "Load distilbert-base-uncased-finetuned-sst-2-english pipeline at module level using transformers.pipeline",
+                "Define NEUTRAL_THRESHOLD = 0.65 as a module-level constant",
+                "Implement predict(text: str) -> dict",
+                "Inside predict(): run inference, apply threshold — if max score < NEUTRAL_THRESHOLD return label='neutral' with confidence=round(1.0 - max_score, 4), else map POSITIVE->positive / NEGATIVE->negative and return confidence=round(score, 4)",
+                "All logic in app/model.py only"
+            ],
+            "acceptance_criteria": [
+                "Model pipeline is loaded at module level — not inside predict()",
+                "NEUTRAL_THRESHOLD is a named module-level constant",
+                "predict() accepts a single str argument",
+                "predict() returns a dict with exactly: { label: str, confidence: float }",
+                "label is always one of: 'positive', 'neutral', 'negative' (lowercase)",
+                "confidence is a float between 0.0 and 1.0",
+                "No FastAPI imports or HTTP concerns in model.py",
+                "predict() is callable and returns correct types on valid input without error"
+            ],
+            "out_of_scope": [
+                "Batching",
+                "Model fine-tuning",
+                "Caching",
+                "Multiple models",
+                "Configurable threshold via API"
+            ]
+        },
+        {
+            "id": "ST-004",
+            "title": "API Layer",
+            "assignee": "Codex (Worker - Backend)",
+            "goal": "Wire FastAPI routes to the model service using the defined schemas",
+            "scope": [
+                "In app/main.py: implement POST /predict — accept SentimentRequest, call model.predict(), return SentimentResponse",
+                "In app/main.py: implement GET /health — return { status: 'ok' } with HTTP 200",
+                "Import SentimentRequest and SentimentResponse from app.schemas",
+                "Import predict from app.model"
+            ],
+            "acceptance_criteria": [
+                "POST /predict accepts JSON body matching SentimentRequest",
+                "POST /predict returns JSON matching SentimentResponse with label in ['positive','neutral','negative']",
+                "GET /health returns { \"status\": \"ok\" } with HTTP 200",
+                "No model logic in main.py — only delegation to app.model.predict",
+                "No schema definitions in main.py — imports from app.schemas only",
+                "Service starts without error: uvicorn app.main:app --reload",
+                "FastAPI /docs renders both endpoints correctly"
+            ],
+            "out_of_scope": [
+                "Auth",
+                "Rate limiting",
+                "CORS",
+                "Any routes beyond /predict and /health"
+            ]
+        },
+        {
+            "id": "ST-005",
+            "title": "Integration Smoke Tests",
+            "assignee": "Codex (Worker - Backend)",
+            "goal": "Write a minimal smoke test suite that verifies the end-to-end API contract",
+            "scope": [
+                "Create tests/test_api.py using pytest and FastAPI TestClient",
+                "Test 1: POST /predict with clearly positive text — assert response 200, label in ['positive','neutral','negative'], confidence is float in [0.0, 1.0]",
+                "Test 2: POST /predict with clearly negative text — assert response 200, label in ['positive','neutral','negative'], confidence is float in [0.0, 1.0]",
+                "Test 3: POST /predict with ambiguous/neutral text — assert response 200, label in ['positive','neutral','negative'], confidence is float in [0.0, 1.0]",
+                "Test 4: GET /health — assert 200 and body equals { \"status\": \"ok\" }",
+                "Test 5: POST /predict with empty string — assert 422 Unprocessable Entity"
+            ],
+            "acceptance_criteria": [
+                "All five tests pass: pytest tests/test_api.py",
+                "Tests use FastAPI TestClient — no live server required",
+                "Tests do not mock predict() — they call the real model",
+                "Response schema validated in each test: label is str, confidence is float",
+                "No test helpers, fixtures, or conftest.py beyond what is strictly necessary",
+                "No test framework config files required to run"
+            ],
+            "out_of_scope": [
+                "Unit tests for model internals",
+                "Mocking",
+                "Load tests",
+                "Coverage reporting",
+                "CI pipeline"
+            ]
+        },
+        {
+            "id": "ST-006",
+            "title": "Documentation and API Reference",
+            "assignee": "Gemini (Worker - UI/Docs)",
+            "goal": "Produce final README and inline documentation that accurately reflects the completed service",
+            "scope": [
+                "Update README.md: project description, stack, how to install, how to run, sentiment label contract table, example curl requests for /predict and /health, known limitation (neutral via thresholding)",
+                "Ensure FastAPI /docs auto-documentation is accurate — verify schema descriptions are present"
+            ],
+            "acceptance_criteria": [
+                "README.md documents all three labels with their meanings",
+                "README.md includes a curl example for POST /predict",
+                "README.md includes the NEUTRAL_THRESHOLD value and explains the thresholding strategy plainly",
+                "README.md install and run instructions are correct and complete",
+                "No new code introduced in this subtask"
+            ],
+            "out_of_scope": [
+                "Diagrams",
+                "Swagger customisation",
+                "Changelog",
+                "Contributing guide"
+            ]
+        },
+        {
+            "id": "ST-007",
+            "title": "Containerisation (Optional)",
+            "assignee": "Codex (Worker - Backend)",
+            "goal": "Package the validated service in a minimal Docker container",
+            "scope": [
+                "Write Dockerfile using python:3.11-slim base",
+                "COPY requirements.txt and install dependencies",
+                "COPY app/ directory",
+                "EXPOSE 8000",
+                "CMD: uvicorn app.main:app --host 0.0.0.0 --port 8000"
+            ],
+            "acceptance_criteria": [
+                "docker build -t sentiment-classifier . completes without error",
+                "Container starts and POST /predict returns correct response from localhost:8000",
+                "GET /health returns { \"status\": \"ok\" } from within container",
+                "Image uses python:3.11-slim — no unnecessary tools installed",
+                "No docker-compose, no multi-stage build"
+            ],
+            "out_of_scope": [
+                "docker-compose",
+                "Multi-stage builds",
+                "CI/CD",
+                "Image publishing"
+            ]
+        }
+    ],
+    "risks": [
+        {
+            "id": "R-001",
+            "description": "HuggingFace model download on first run fails in restricted network environments",
+            "mitigation": "Document in README that model is fetched from HuggingFace Hub on first load. Advise pre-caching with transformers-cli if needed."
+        },
+        {
+            "id": "R-002",
+            "description": "NEUTRAL_THRESHOLD is a fixed constant — may not suit all input distributions",
+            "mitigation": "Acceptable for v1. Threshold is a named constant (not magic number) making it trivial to tune in a future iteration."
+        },
+        {
+            "id": "R-003",
+            "description": "confidence float rounding or type mismatch may break Pydantic schema validation",
+            "mitigation": "Enforce explicit float cast and round() in predict() before returning. Tests cover confidence type."
+        },
+        {
+            "id": "R-004",
+            "description": "Scope creep from worker agents adding unrequested features",
+            "mitigation": "Manager validates each ST output strictly against acceptance criteria before authorising the next subtask."
+        },
+        {
+            "id": "R-005",
+            "description": "PyTorch cold-start latency in containerised environment may be significant",
+            "mitigation": "Model loads at module level — not per request. Acceptable for v1. No further optimisation required."
+        }
+    ],
+    "execution_order": [
+        "ST-001",
+        "ST-002",
+        "ST-003",
+        "ST-004",
+        "ST-005",
+        "ST-006",
+        "ST-007"
+    ],
+    "execution_rule": "One subtask at a time. Manager validates each output against its acceptance criteria before the next subtask begins. ST-007 is optional and may be skipped if containerisation is not required for v1 delivery."
+}

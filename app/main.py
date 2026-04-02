@@ -2,6 +2,4 @@ from fastapi import FastAPI
 
 app = FastAPI()
 
-@app.get("/")
-def read_root():
-    return {"message": "Welcome to the Sentiment Classifier API"}
+# Routes will be added in ST-004.
