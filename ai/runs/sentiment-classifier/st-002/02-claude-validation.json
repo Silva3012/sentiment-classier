@@ -1,0 +1,45 @@
+{
+    "step": "ST-002-VALIDATION",
+    "status": "approved_with_notes",
+    "criteria_check": [
+        {
+            "criterion": "SentimentRequest has exactly one field: text (str, required)",
+            "result": "PASS",
+            "evidence": "class SentimentRequest(BaseModel): text: str — single required field, no default, no Optional"
+        },
+        {
+            "criterion": "SentimentResponse has exactly two fields: label (str) and confidence (float)",
+            "result": "PASS",
+            "evidence": "class SentimentResponse(BaseModel): label: str, confidence: float — exactly two fields"
+        },
+        {
+            "criterion": "No extra or optional fields on either schema",
+            "result": "PASS",
+            "evidence": "Neither schema has extra, optional, or default-valued fields"
+        },
+        {
+            "criterion": "Schemas are importable without error",
+            "result": "PASS",
+            "evidence": "Only import is: from pydantic import BaseModel — no missing or invalid dependencies"
+        },
+        {
+            "criterion": "No model logic, no API logic, no imports beyond pydantic in schemas.py",
+            "result": "PASS",
+            "evidence": "File contains: one pydantic import, two BaseModel subclasses, one docstring — nothing else"
+        },
+        {
+            "criterion": "Inline docstring on SentimentResponse states label contract and confidence range",
+            "result": "PASS",
+            "evidence": "Docstring: 'label is one of: positive, neutral, negative; confidence is between 0.0 and 1.0'"
+        }
+    ],
+    "issues": [
+        {
+            "id": "N-ST002-001",
+            "severity": "forward_risk",
+            "note": "text: str on SentimentRequest is a bare Pydantic str field. It will NOT reject empty strings with a 422. ST-005 Test 5 requires: POST /predict with empty string → assert 422. Learned Rule #10 and Human Validation Note N-003 both flag this. Codex correctly followed ST-002 out_of_scope (validators beyond Pydantic defaults excluded here), but ST-003 or ST-004 assignee must be informed that the min_length=1 constraint must be added to SentimentRequest.text before ST-005 is reached — otherwise Test 5 will fail.",
+            "action_required": "Add Field(min_length=1) to SentimentRequest.text before or during ST-004. Do not defer past ST-004."
+        }
+    ],
+    "summary": "All six ST-002 acceptance criteria pass. Schemas are minimal, clean, correctly typed, import only pydantic, and carry the required contract docstring. No scope creep. No architectural violations. One forward risk flagged: bare str on SentimentRequest.text will not enforce a 422 for empty input — this must be resolved no later than ST-004 to avoid ST-005 Test 5 failure. ST-002 is approved. ST-003 — Model Service is authorised to begin."
+}

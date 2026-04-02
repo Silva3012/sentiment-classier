@@ -1,0 +1,71 @@
+{
+    "step": "ST-004-VALIDATION",
+    "context_loaded": {
+        "AGENTS.md": "read — 12 learned rules internalised including Rule 12 (re-read mandatory files per task)",
+        "CLAUDE.md": "read — validation rules and constraints internalised",
+        "01-claude-plan.json": "read — ST-004 acceptance criteria extracted"
+    },
+    "status": "approved_with_notes",
+    "criteria_check": [
+        {
+            "criterion": "POST /predict accepts JSON body matching SentimentRequest",
+            "result": "PASS",
+            "evidence": "Line 10: predict_sentiment(request: SentimentRequest) — SentimentRequest is the body parameter. FastAPI will parse and validate the incoming JSON against it."
+        },
+        {
+            "criterion": "POST /predict returns JSON matching SentimentResponse with label in ['positive','neutral','negative']",
+            "result": "PASS",
+            "evidence": "Line 11: return SentimentResponse(**predict(request.text)) — delegates to model.predict() and wraps in SentimentResponse. response_model=SentimentResponse set on route. Label contract enforced by model.py (validated in ST-003)."
+        },
+        {
+            "criterion": "GET /health returns { \"status\": \"ok\" } with HTTP 200",
+            "result": "PASS",
+            "evidence": "Line 15-16: health() returns {\"status\": \"ok\"}. FastAPI defaults to HTTP 200 for dict returns with no explicit status_code override."
+        },
+        {
+            "criterion": "No model logic in main.py — only delegation to app.model.predict",
+            "result": "PASS",
+            "evidence": "main.py contains zero model logic. The only model interaction is: predict(request.text) on line 11. No inference, no thresholding, no label mapping."
+        },
+        {
+            "criterion": "No schema definitions in main.py — imports from app.schemas only",
+            "result": "PASS",
+            "evidence": "Line 4: from app.schemas import SentimentRequest, SentimentResponse — imports only. No class definitions or Pydantic models defined in main.py."
+        },
+        {
+            "criterion": "Service starts without error: uvicorn app.main:app --reload",
+            "result": "UNVERIFIED",
+            "evidence": "Codex confirmed syntax via py_compile only. Live uvicorn boot was not run due to environment constraints. Deferred to ST-005 TestClient as authoritative runtime gate."
+        },
+        {
+            "criterion": "FastAPI /docs renders both endpoints correctly",
+            "result": "UNVERIFIED",
+            "evidence": "Cannot confirm without a running server. Structurally correct: POST /predict has response_model=SentimentResponse; GET /health returns plain dict. /docs rendering will be validated implicitly via ST-005."
+        }
+    ],
+    "learned_rules_check": [
+        {
+            "rule": "10 — min_length=1 required on SentimentRequest.text for 422 on empty string",
+            "result": "PASS",
+            "evidence": "schemas.py line 5: text: str = Field(min_length=1) — constraint applied. Carry-forward from ST-003 validation resolved correctly."
+        }
+    ],
+    "issues": [
+        {
+            "id": "N-ST004-001",
+            "severity": "unverified",
+            "note": "Live uvicorn startup not confirmed. py_compile syntax check was performed but runtime boot was not. ST-005 TestClient is the authoritative runtime gate."
+        },
+        {
+            "id": "N-ST004-002",
+            "severity": "unverified",
+            "note": "/docs rendering not confirmed without a live server. Structurally, both routes are correctly defined and should render. Resolved implicitly by ST-005."
+        },
+        {
+            "id": "N-ST003-CF-001",
+            "severity": "carry_forward_resolved",
+            "note": "Empty string constraint (min_length=1) on SentimentRequest.text — flagged as blocker in ST-003 validation — is now resolved. Field(min_length=1) applied in schemas.py."
+        }
+    ],
+    "summary": "All code-level ST-004 acceptance criteria satisfied. POST /predict correctly accepts SentimentRequest, delegates to app.model.predict, and returns SentimentResponse. GET /health returns {\"status\": \"ok\"} with HTTP 200. No model logic or schema definitions in main.py. The schemas.py carry-forward fix (min_length=1) is rule-sanctioned and resolves the ST-003 blocker. Two criteria — live uvicorn startup and /docs rendering — remain unconfirmed due to environment constraints; ST-005 smoke tests are the authoritative runtime gate. Approved to proceed to ST-005."
+}

@@ -1,0 +1,50 @@
+{
+  "step": "ST-008 — Containerisation Validation",
+  "status": "approved_with_notes",
+  "issues": [
+    {
+      "id": "ISSUE-001",
+      "severity": "advisory",
+      "criterion": "docker build -t sentiment-classifier . completes without error / Container starts and responds correctly",
+      "finding": "Docker is not installed on this system. Runtime verification of docker build and docker run could not be executed. All acceptance criteria that require a running container are unverifiable in this environment.",
+      "resolution": "Static analysis of the Dockerfile was performed instead. All structural criteria pass (see passing_criteria). Runtime verification must be completed manually or in a CI environment before treating this as production-ready.",
+      "risk_level": "low — Dockerfile is structurally correct; failure risk is limited to dependency resolution at build time (e.g. torch version pinning), which requirements.txt handles explicitly"
+    }
+  ],
+  "static_analysis": {
+    "base_image": "python:3.11-slim — PASS",
+    "workdir": "WORKDIR /app set before any COPY — correct layer ordering",
+    "copy_requirements": "COPY requirements.txt . — PASS",
+    "pip_install": "RUN pip install --no-cache-dir -r requirements.txt — PASS, --no-cache-dir keeps image slim",
+    "copy_app": "COPY app/ app/ — PASS, copies app/ directory including main.py with CORSMiddleware intact",
+    "expose": "EXPOSE 8000 — PASS",
+    "cmd": "CMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"] — PASS, exec form used (correct), host/port match spec",
+    "multi_stage_build": "Single FROM statement — no multi-stage build — PASS",
+    "docker_compose": "No docker-compose.yml present — PASS",
+    "new_files_only": "Only Dockerfile introduced — no existing files modified — PASS"
+  },
+  "requirements_check": {
+    "fastapi": "pinned — PASS",
+    "pydantic": "pinned — PASS",
+    "torch": "pinned — PASS",
+    "transformers": "pinned — PASS",
+    "uvicorn": "pinned — PASS",
+    "note": "All runtime dependencies present and pinned. No missing packages identified."
+  },
+  "passing_criteria": [
+    "Dockerfile exists in project root",
+    "Base image is python:3.11-slim",
+    "requirements.txt copied and installed with --no-cache-dir",
+    "app/ directory copied as-is — CORSMiddleware in app/main.py preserved",
+    "EXPOSE 8000 present",
+    "CMD uses exec form with correct uvicorn invocation and 0.0.0.0 host binding",
+    "No docker-compose, no multi-stage build",
+    "No existing files modified",
+    "All runtime dependencies present and pinned in requirements.txt"
+  ],
+  "proposed_rule": {
+    "id": "18",
+    "rule": "[PROCESS] When validating a containerisation subtask without Docker available, perform full static analysis of the Dockerfile and flag runtime verification as a mandatory advisory note — approve_with_notes rather than reject, provided all structural criteria pass."
+  },
+  "summary": "ST-008 approved with notes. The Dockerfile is structurally correct and passes all statically verifiable acceptance criteria: correct base image, layer ordering, dependency install, app copy, port exposure, and CMD invocation. The only gap is runtime verification — docker build and docker run could not be executed because Docker is not installed on this system. This is classified as an advisory rather than a blocker because the Dockerfile has no structural defects. Runtime verification should be completed in a Docker-capable environment before considering this production-ready."
+}
